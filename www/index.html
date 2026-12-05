@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>[hidden]{display:none!important}body{margin:0}</style>
+<title>Focus Beats</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+<style>
+/* Layout: satu kolom sempit seperti aplikasi ponsel; cincin timer di tengah, tiga tab di bawah (Timer, Suara, Statistik). */
+:root{
+  --bg:#EDF1F3; --surface:#FFFFFF; --surface2:#E2E8EC; --ink:#10212B; --muted:#5A6E7A; --line:#CFD8DE;
+  --focus:#D9482B; --break:#13876F; --on-phase:#FFFFFF;
+  --font-display:'Space Grotesk','Segoe UI',system-ui,sans-serif;
+  --font-body:'Inter','Segoe UI',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0C171E; --surface:#14252F; --surface2:#1D3340; --ink:#E7EFF3; --muted:#8FA6B3; --line:#26414F;
+  --focus:#FF7B5C; --break:#3CC9A8; --on-phase:#0C171E; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0C171E; --surface:#14252F; --surface2:#1D3340; --ink:#E7EFF3; --muted:#8FA6B3; --line:#26414F;
+  --focus:#FF7B5C; --break:#3CC9A8; --on-phase:#0C171E; color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{height:auto}
+body{background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--font-body);
+  padding-block:20px 112px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+#app{max-width:460px;margin:0 auto;--phase:var(--focus)}
+#app[data-phase="short"],#app[data-phase="long"]{--phase:var(--break)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--phase);outline-offset:2px}
+
+header.top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+.brand{font:700 20px/1 var(--font-display);letter-spacing:-.01em}
+.brand span{color:var(--phase)}
+.cycle{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:13px}
+.dots{display:flex;gap:5px}
+.dots i{width:9px;height:9px;border-radius:50%;background:var(--surface2);border:1px solid var(--line)}
+.dots i.on{background:var(--phase);border-color:var(--phase)}
+
+.chips{display:flex;gap:6px;background:var(--surface);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.chips button{flex:1;border:0;background:transparent;padding:9px 6px;border-radius:9px;font-weight:500;color:var(--muted);min-height:40px}
+.chips button[aria-pressed="true"]{background:var(--phase);color:var(--on-phase)}
+
+.dial{position:relative;margin:26px auto 8px;width:min(78vw,300px);aspect-ratio:1}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial .track{stroke:var(--surface2)}
+.dial .prog{stroke:var(--phase);transition:stroke-dashoffset .3s linear}
+.dial .read{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.time{font:600 clamp(52px,17vw,68px)/1 var(--font-display);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.label{color:var(--muted);font-size:13px;text-transform:uppercase;letter-spacing:.12em}
+.next{text-align:center;color:var(--muted);font-size:13px;min-height:20px}
+
+.controls{display:flex;gap:10px;margin:18px 0 0;align-items:stretch}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:0 18px;min-height:52px;font-weight:500}
+.btn.main{flex:1;background:var(--phase);color:var(--on-phase);border-color:var(--phase);font:600 17px var(--font-display);letter-spacing:.02em}
+.btn:active{transform:translateY(1px)}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:18px}
+.card h2{font:600 15px var(--font-display);margin:0 0 12px;letter-spacing:.01em}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+.row+.row{border-top:1px solid var(--line)}
+.row .name{min-width:0}
+.row small{display:block;color:var(--muted);font-size:12px}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:36px;height:36px;border-radius:9px;border:1px solid var(--line);background:var(--surface2);font-size:18px;line-height:1}
+.step output{min-width:58px;text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
+.sw{position:relative;width:46px;height:28px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;width:100%;height:100%}
+.sw span{position:absolute;inset:0;border-radius:99px;background:var(--surface2);border:1px solid var(--line);transition:.15s}
+.sw span::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:.15s}
+.sw input:checked+span{background:var(--phase);border-color:var(--phase)}
+.sw input:checked+span::after{left:21px;background:var(--on-phase)}
+.sw input:focus-visible+span{outline:2px solid var(--phase);outline-offset:2px}
+
+details{margin-top:18px;color:var(--muted);font-size:13px}
+details summary{cursor:pointer;color:var(--ink);font-weight:500}
+details p{margin:8px 0 0}
+
+h1.page{font:700 24px/1.15 var(--font-display);margin:2px 0 4px;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0 0 4px}
+.mix{display:grid;gap:2px}
+.mixrow{display:grid;grid-template-columns:34px 1fr;gap:4px 12px;align-items:center;padding:12px 0}
+.mixrow+.mixrow{border-top:1px solid var(--line)}
+.mixrow .ic{width:34px;height:34px;border-radius:9px;background:var(--surface2);display:grid;place-items:center}
+.mixrow .ic svg{width:20px;height:20px;stroke:var(--muted);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.mixrow.live .ic{background:var(--phase)}
+.mixrow.live .ic svg{stroke:var(--on-phase)}
+.mixrow .top{display:flex;justify-content:space-between;gap:8px}
+.mixrow .top b{font-weight:500}
+.mixrow .top span{color:var(--muted);font-variant-numeric:tabular-nums;font-size:13px}
+input[type=range]{width:100%;accent-color:var(--phase);margin:2px 0 0;height:28px}
+.mixrow .body{min-width:0}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.tile b{display:block;font:600 24px/1.1 var(--font-display);font-variant-numeric:tabular-nums}
+.tile span{color:var(--muted);font-size:12px}
+.bars{display:flex;align-items:flex-end;gap:8px;height:170px;padding-top:6px}
+.bar{flex:1;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px}
+.bar .v{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;min-height:14px;white-space:nowrap}
+.bar .col{width:100%;max-width:34px;background:var(--surface2);border-radius:6px 6px 2px 2px;min-height:3px}
+.bar.today .col{background:var(--phase)}
+.bar .d{font-size:12px;color:var(--muted)}
+.bar.today .d{color:var(--ink);font-weight:600}
+.empty{color:var(--muted);font-size:13px;margin:12px 0 0}
+.danger{margin-top:14px;width:100%;color:var(--muted);background:transparent;border:1px dashed var(--line);border-radius:10px;min-height:44px}
+
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);
+  display:flex;justify-content:center;padding:6px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));z-index:5}
+nav.tabs .in{display:flex;width:100%;max-width:460px;gap:6px}
+nav.tabs button{flex:1;background:transparent;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:10px;color:var(--muted);font-size:12px;font-weight:500;min-height:54px}
+nav.tabs svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-selected="true"]{color:var(--phase);background:var(--surface2)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+</head>
+<body>
+<div id="app" data-phase="focus">
+  <header class="top">
+    <div class="brand">Focus<span>Beats</span></div>
+    <div class="cycle"><span id="cycleTxt">Sesi 1</span><div class="dots" id="dots" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+  </header>
+
+  <!-- TIMER -->
+  <section id="tab-timer" aria-label="Timer">
+    <div class="chips" role="group" aria-label="Pilih fase">
+      <button data-phase="focus" aria-pressed="true">Fokus</button>
+      <button data-phase="short" aria-pressed="false">Istirahat</button>
+      <button data-phase="long" aria-pressed="false">Istirahat panjang</button>
+    </div>
+    <div class="dial">
+      <svg viewBox="0 0 240 240" aria-hidden="true">
+        <circle class="track" cx="120" cy="120" r="104" fill="none" stroke-width="10"/>
+        <circle class="prog" id="prog" cx="120" cy="120" r="104" fill="none" stroke-width="10" stroke-linecap="round" stroke-dasharray="653.45" stroke-dashoffset="0"/>
+      </svg>
+      <div class="read"><div class="time" id="time" role="timer" aria-live="off">25:00</div><div class="label" id="phaseLbl">Fokus</div></div>
+    </div>
+    <div class="next" id="next"></div>
+    <div class="controls">
+      <button class="btn" id="reset" aria-label="Atur ulang">Ulang</button>
+      <button class="btn main" id="go">Mulai</button>
+      <button class="btn" id="skip" aria-label="Lewati fase">Lewati</button>
+    </div>
+
+    <div class="card">
+      <h2>Durasi</h2>
+      <div class="row"><div class="name">Fokus</div><div class="step" data-k="focus" data-min="1" data-max="90"><button aria-label="Kurangi">−</button><output></output><button aria-label="Tambah">+</button></div></div>
+      <div class="row"><div class="name">Istirahat</div><div class="step" data-k="short" data-min="1" data-max="30"><button aria-label="Kurangi">−</button><output></output><button aria-label="Tambah">+</button></div></div>
+      <div class="row"><div class="name">Istirahat panjang<small>Setelah 4 sesi fokus</small></div><div class="step" data-k="long" data-min="1" data-max="60"><button aria-label="Kurangi">−</button><output></output><button aria-label="Tambah">+</button></div></div>
+    </div>
+    <div class="card">
+      <h2>Pengaturan</h2>
+      <div class="row"><div class="name">Fase berikutnya mulai otomatis</div><label class="sw"><input type="checkbox" id="autoNext"><span></span></label></div>
+      <div class="row"><div class="name">Jaga layar tetap menyala<small>Saat timer berjalan</small></div><label class="sw"><input type="checkbox" id="awake"><span></span></label></div>
+    </div>
+    <details>
+      <summary>Pasang di layar utama Android</summary>
+      <p>Buka halaman ini di Chrome, ketuk menu ⋮, lalu pilih Tambahkan ke layar utama. Aplikasi terbuka layar penuh dan bisa dipakai seperti aplikasi biasa. Agar suara tetap jalan saat layar terkunci, biarkan tab ini terbuka dan matikan penghemat baterai untuk Chrome.</p>
+    </details>
+  </section>
+
+  <!-- SUARA -->
+  <section id="tab-mix" aria-label="Suara latar" hidden>
+    <h1 class="page">Suara latar</h1>
+    <p class="sub">Campur beberapa suara dan atur volumenya. Semua suara dibuat langsung di perangkat, jadi bisa dipakai tanpa internet.</p>
+    <div class="controls" style="margin-top:14px">
+      <button class="btn main" id="mixPlay">Putar suara</button>
+    </div>
+    <div class="card">
+      <div class="mix" id="mix"></div>
+    </div>
+    <div class="card">
+      <div class="row"><div class="name">Suara mengikuti timer<small>Menyala saat fokus, hening saat istirahat</small></div><label class="sw"><input type="checkbox" id="autoSound"><span></span></label></div>
+    </div>
+  </section>
+
+  <!-- STATISTIK -->
+  <section id="tab-stats" aria-label="Statistik" hidden>
+    <h1 class="page">Jam fokus</h1>
+    <p class="sub">Tercatat otomatis dari setiap sesi fokus, disimpan di perangkat ini.</p>
+    <div class="tiles" id="tiles"></div>
+    <div class="card">
+      <h2>7 hari terakhir (menit)</h2>
+      <div class="bars" id="bars"></div>
+      <p class="empty" id="statsEmpty" hidden>Belum ada sesi. Selesaikan satu sesi fokus dan grafik ini akan terisi.</p>
+    </div>
+    <button class="danger" id="wipe">Hapus data statistik</button>
+  </section>
+</div>
+
+<nav class="tabs" aria-label="Menu"><div class="in" role="tablist">
+  <button role="tab" data-tab="timer" aria-selected="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Timer</button>
+  <button role="tab" data-tab="mix" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M4 8v8M8 5v14M12 9v6M16 4v16M20 8v8"/></svg>Suara</button>
+  <button role="tab" data-tab="stats" aria-selected="false"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg>Statistik</button>
+</div></nav>
+
+<audio id="bgAudio" playsinline hidden></audio>
+
+<script>
+(function(){
+'use strict';
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const SOUNDS=[
+  {id:'rain',name:'Hujan',k:.9,icon:'<path d="M7 15a4 4 0 1 1 .6-7.95A5 5 0 0 1 17 8a3.5 3.5 0 0 1 0 7z"/><path d="M8 18v2M12 18v3M16 18v2"/>'},
+  {id:'cafe',name:'Suasana kafe',k:1.3,icon:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z"/><path d="M16 10h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3"/>'},
+  {id:'white',name:'White noise',k:.45,icon:'<path d="M3 12h2l2-6 3 12 3-9 2 5 2-2h4"/>'},
+  {id:'brown',name:'Brown noise',k:1,icon:'<path d="M3 14c3-6 6 6 9 0s6 6 9 0"/>'},
+  {id:'waves',name:'Ombak',k:1.2,icon:'<path d="M3 9c3-3 6 3 9 0s6 3 9 0M3 15c3-3 6 3 9 0s6 3 9 0"/>'},
+  {id:'wind',name:'Angin',k:1,icon:'<path d="M3 8h10a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7"/>'}
+];
+
+let cfg=Object.assign({focus:25,short:5,long:15,auto:true,autoNext:false,awake:true,vol:{rain:.5,cafe:0,white:0,brown:0,waves:0,wind:0}},store.get('fb.cfg',{}));
+cfg.vol=Object.assign({rain:.5,cafe:0,white:0,brown:0,waves:0,wind:0},cfg.vol||{});
+let log=store.get('fb.log',[]);
+const saveCfg=()=>store.set('fb.cfg',cfg);
+
+const NAMES={focus:'Fokus',short:'Istirahat',long:'Istirahat panjang'};
+const dur=p=>cfg[p]*60;
+const st={phase:'focus',cycle:0,running:false,endAt:0,left:dur('focus')};
+
+/* ---------- audio ---------- */
+let AC=null,master,bus,dest,aEl=$('#bgAudio'),bufs={},tracks={},manualOn=false,clinkTimer=null;
+function noiseBuf(type){
+  const len=AC.sampleRate*4,b=AC.createBuffer(1,len,AC.sampleRate),d=b.getChannelData(0);
+  let last=0,b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for(let i=0;i<len;i++){
+    const w=Math.random()*2-1;
+    if(type==='white')d[i]=w*.5;
+    else if(type==='brown'){last=(last+.02*w)/1.02;d[i]=last*3.5}
+    else{b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;
+      d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}
+  }
+  return b;
+}
+function src(type){const s=AC.createBufferSource();s.buffer=bufs[type];s.loop=true;s.start(0,Math.random()*3);return s}
+function filt(type,f,q){const n=AC.createBiquadFilter();n.type=type;n.frequency.value=f;if(q)n.Q.value=q;return n}
+function gainN(v){const g=AC.createGain();g.gain.value=v;return g}
+function lfo(target,hz,amt){const o=AC.createOscillator();o.frequency.value=hz;const g=gainN(amt);o.connect(g);g.connect(target);o.start();return o}
+
+const BUILD={
+  rain(){const o=gainN(1);
+    src('white').connect(filt('highpass',700)).connect(filt('lowpass',9000)).connect(gainN(.55)).connect(o);
+    src('pink').connect(filt('bandpass',1800,.4)).connect(gainN(.9)).connect(o);return o},
+  cafe(){const o=gainN(1);
+    const a=gainN(.5);lfo(a.gain,.23,.3);src('pink').connect(filt('lowpass',1400)).connect(a).connect(o);
+    const b=gainN(.35);lfo(b.gain,.13,.25);src('pink').connect(filt('bandpass',700,1.2)).connect(gainN(1.6)).connect(b).connect(o);
+    o._clinkOut=o;return o},
+  white(){const o=gainN(1);src('white').connect(o);return o},
+  brown(){const o=gainN(1);src('brown').connect(o);return o},
+  waves(){const o=gainN(1);const g=gainN(.55);lfo(g.gain,.09,.45);src('brown').connect(filt('lowpass',700)).connect(g).connect(o);return o},
+  wind(){const o=gainN(1);const f=filt('bandpass',450,1.1);lfo(f.frequency,.06,220);src('pink').connect(f).connect(gainN(1.5)).connect(o);return o}
+};
+
+function ensureAudio(){
+  if(AC){if(AC.state==='suspended')AC.resume();return true}
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return false;
+  try{
+    AC=new C();master=gainN(0);bus=gainN(1);master.connect(bus);
+    try{dest=AC.createMediaStreamDestination();bus.connect(dest);aEl.srcObject=dest.stream}catch(e){dest=null;bus.connect(AC.destination)}
+    ['white','brown','pink'].forEach(t=>bufs[t]=noiseBuf(t));
+    SOUNDS.forEach(s=>{
+      const out=BUILD[s.id](),v=gainN(0);out.connect(v);v.connect(master);tracks[s.id]={vol:v,k:s.k};
+      v.gain.value=Math.pow(cfg.vol[s.id],2)*s.k;
+    });
+    clinkTimer=setInterval(clink,2600);
+    return true;
+  }catch(e){AC=null;return false}
+}
+function clink(){
+  if(!AC||!tracks.cafe||cfg.vol.cafe<=0||Math.random()<.45)return;
+  const t=AC.currentTime,o=AC.createOscillator(),g=gainN(0);
+  o.type='sine';o.frequency.value=2200+Math.random()*1800;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.05*cfg.vol.cafe,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+.35);
+  o.connect(g);g.connect(tracks.cafe.vol);o.start(t);o.stop(t+.4);
+}
+function setVol(id,v){cfg.vol[id]=v;saveCfg();if(tracks[id])tracks[id].vol.gain.setTargetAtTime(v*v*tracks[id].k,AC.currentTime,.05)}
+function beep(){
+  if(!AC)return;const t=AC.currentTime;
+  [880,1175,1480].forEach((f,i)=>{const o=AC.createOscillator(),g=gainN(0);o.type='sine';o.frequency.value=f;
+    g.gain.setValueAtTime(0,t+i*.22);g.gain.linearRampToValueAtTime(.35,t+i*.22+.02);g.gain.exponentialRampToValueAtTime(.001,t+i*.22+.5);
+    o.connect(g);g.connect(bus);o.start(t+i*.22);o.stop(t+i*.22+.55)});
+  try{navigator.vibrate&&navigator.vibrate([250,120,250,120,400])}catch(e){}
+}
+function syncAudio(){
+  const want=manualOn||(cfg.auto&&st.running&&st.phase==='focus');
+  const keep=want||st.running;
+  if(keep){ensureAudio();if(aEl&&aEl.paused){const p=aEl.play();p&&p.catch&&p.catch(()=>{})}}
+  if(AC)master.gain.setTargetAtTime(want?1:0,AC.currentTime,.3);
+  if(!keep&&aEl)setTimeout(()=>{if(!(manualOn||st.running)&&aEl)aEl.pause()},1200);
+  $('#mixPlay').textContent=manualOn?'Jeda suara':'Putar suara';
+  renderMix();
+}
+
+/* ---------- wake lock & media session ---------- */
+let wl=null;
+async function lockScreen(){try{if(cfg.awake&&navigator.wakeLock&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){wl=null}}
+function unlockScreen(){try{wl&&wl.release()}catch(e){}wl=null}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){tick();if(st.running)lockScreen()}});
+function setupSession(){
+  try{if(!('mediaSession' in navigator))return;
+    navigator.mediaSession.metadata=new MediaMetadata({title:NAMES[st.phase],artist:'Focus Beats'});
+    navigator.mediaSession.setActionHandler('play',()=>start());
+    navigator.mediaSession.setActionHandler('pause',()=>pause());
+  }catch(e){}
+}
+
+/* ---------- timer ---------- */
+const pad=n=>String(n).padStart(2,'0');
+const dk=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const leftNow=()=>st.running?Math.max(0,Math.ceil((st.endAt-Date.now())/1000)):st.left;
+
+function addLog(sec,full){
+  if(sec<60&&!full)return;
+  log.push({d:dk(new Date()),s:Math.round(sec),t:Date.now(),full:!!full});
+  if(log.length>2000)log=log.slice(-2000);
+  store.set('fb.log',log);
+}
+function nextOf(completed){return st.phase==='focus'?((completed&&st.cycle>0&&st.cycle%4===0)?'long':'short'):'focus'}
+function setPhase(p){st.phase=p;st.left=dur(p);st.running=false;document.title='Focus Beats'}
+
+function start(){
+  if(st.running)return;
+  if(st.left<=0)st.left=dur(st.phase);
+  ensureAudio();
+  st.running=true;st.endAt=Date.now()+st.left*1000;
+  lockScreen();setupSession();syncAudio();render();
+}
+function pause(){
+  if(!st.running)return;
+  st.left=leftNow();st.running=false;unlockScreen();syncAudio();render();
+}
+function elapsedFocus(){return st.phase==='focus'?dur('focus')-leftNow():0}
+function reset(){
+  if(st.phase==='focus')addLog(elapsedFocus(),false);
+  const was=st.running;st.running=false;unlockScreen();st.left=dur(st.phase);syncAudio();render();renderStats();
+}
+function skip(){
+  if(st.phase==='focus')addLog(elapsedFocus(),false);
+  const was=st.running;
+  setPhase(nextOf(false));unlockScreen();
+  if(was){start()}else{syncAudio();render()}
+  renderStats();
+}
+function finish(){
+  const was=st.phase;
+  if(was==='focus'){addLog(dur('focus'),true);st.cycle++}
+  beep();
+  setPhase(nextOf(true));
+  if(cfg.autoNext){st.running=true;st.endAt=Date.now()+st.left*1000;setupSession()}
+  else unlockScreen();
+  syncAudio();render();renderStats();
+}
+function tick(){
+  if(st.running&&leftNow()<=0)finish();
+  renderTime();
+}
+setInterval(tick,250);
+
+/* ---------- render ---------- */
+const C=2*Math.PI*104;
+function fmt(sec){return pad(Math.floor(sec/60))+':'+pad(sec%60)}
+function renderTime(){
+  const l=leftNow(),tot=dur(st.phase);
+  $('#time').textContent=fmt(l);
+  $('#prog').style.strokeDashoffset=(C*(1-(tot?l/tot:0))).toFixed(2);
+  if(st.running)document.title=fmt(l)+' · '+NAMES[st.phase];
+}
+function render(){
+  $('#app').dataset.phase=st.phase;
+  $$('.chips button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.phase===st.phase));
+  $('#phaseLbl').textContent=NAMES[st.phase];
+  $('#go').textContent=st.running?'Jeda':(leftNow()<dur(st.phase)?'Lanjut':'Mulai');
+  const filled=st.phase==='long'?4:st.cycle%4;
+  $$('#dots i').forEach((d,i)=>d.classList.toggle('on',i<filled));
+  $('#cycleTxt').textContent='Sesi '+(st.phase==='long'?4:(st.cycle%4)+1);
+  const nx=nextOf(true);
+  $('#next').textContent='Berikutnya: '+NAMES[nx]+' '+cfg[nx]+' menit';
+  $$('.step').forEach(s=>s.querySelector('output').textContent=cfg[s.dataset.k]+' mnt');
+  $('#autoNext').checked=cfg.autoNext;$('#awake').checked=cfg.awake;$('#autoSound').checked=cfg.auto;
+  if(!st.running)document.title='Focus Beats';
+  renderTime();
+}
+function renderMix(){
+  const box=$('#mix');
+  if(!box.children.length){
+    box.innerHTML=SOUNDS.map(s=>`<div class="mixrow" data-id="${s.id}"><div class="ic"><svg viewBox="0 0 24 24">${s.icon}</svg></div>
+      <div class="body"><div class="top"><b>${s.name}</b><span></span></div>
+      <input type="range" min="0" max="100" step="1" id="vol-${s.id}" aria-label="Volume ${s.name}"></div></div>`).join('');
+    SOUNDS.forEach(s=>{const r=$('#vol-'+s.id);r.value=Math.round(cfg.vol[s.id]*100);
+      r.addEventListener('input',()=>{ensureAudio();setVol(s.id,r.value/100);renderMix()})});
+  }
+  const playing=manualOn||(cfg.auto&&st.running&&st.phase==='focus');
+  SOUNDS.forEach(s=>{const row=box.querySelector(`[data-id="${s.id}"]`),v=Math.round(cfg.vol[s.id]*100);
+    row.classList.toggle('live',playing&&v>0);row.querySelector('.top span').textContent=v?v+'%':'mati'});
+}
+function fmtMin(m){m=Math.round(m);return m>=60?Math.floor(m/60)+'j '+pad(m%60)+'m':m+'m'}
+function renderStats(){
+  const today=dk(new Date()),days=[];
+  for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push({k:dk(d),n:['Min','Sen','Sel','Rab','Kam','Jum','Sab'][d.getDay()],s:0})}
+  let todayS=0,todayN=0;
+  log.forEach(e=>{const day=days.find(x=>x.k===e.d);if(day)day.s+=e.s;if(e.d===today){todayS+=e.s;if(e.full)todayN++}});
+  const week=days.reduce((a,x)=>a+x.s,0);
+  $('#tiles').innerHTML=[['Hari ini',fmtMin(todayS/60)],['Sesi selesai hari ini',todayN],['7 hari terakhir',fmtMin(week/60)],['Rata-rata per hari',fmtMin(week/60/7)]]
+    .map(t=>`<div class="tile"><b>${t[1]}</b><span>${t[0]}</span></div>`).join('');
+  const max=Math.max(60,...days.map(x=>x.s/60));
+  $('#bars').innerHTML=days.map((x,i)=>{const m=x.s/60;
+    return `<div class="bar${i===6?' today':''}"><div class="v">${m>=1?Math.round(m):''}</div><div class="col" style="height:${m?Math.max(3,m/max*120):3}px"></div><div class="d">${x.n}</div></div>`}).join('');
+  $('#statsEmpty').hidden=week>0;
+}
+
+/* ---------- events ---------- */
+$('#go').addEventListener('click',()=>st.running?pause():start());
+$('#reset').addEventListener('click',reset);
+$('#skip').addEventListener('click',skip);
+$$('.chips button').forEach(b=>b.addEventListener('click',()=>{if(b.dataset.phase===st.phase)return;
+  if(st.phase==='focus')addLog(elapsedFocus(),false);
+  const was=st.running;st.running=false;unlockScreen();setPhase(b.dataset.phase);syncAudio();render();renderStats()}));
+$$('.step').forEach(s=>{
+  const [dn,,up]=s.children,k=s.dataset.k,mn=+s.dataset.min,mx=+s.dataset.max;
+  const change=d=>{cfg[k]=Math.min(mx,Math.max(mn,cfg[k]+d));saveCfg();
+    if(!st.running&&st.phase===k&&leftNow()===st.left&&st.left>=0)st.left=dur(k);render()};
+  dn.addEventListener('click',()=>change(-1));up.addEventListener('click',()=>change(1));
+});
+$('#autoNext').addEventListener('change',e=>{cfg.autoNext=e.target.checked;saveCfg()});
+$('#awake').addEventListener('change',e=>{cfg.awake=e.target.checked;saveCfg();if(cfg.awake&&st.running)lockScreen();else unlockScreen()});
+$('#autoSound').addEventListener('change',e=>{cfg.auto=e.target.checked;saveCfg();syncAudio()});
+$('#mixPlay').addEventListener('click',()=>{manualOn=!manualOn;ensureAudio();syncAudio()});
+let wipeT=null;
+$('#wipe').addEventListener('click',e=>{
+  const b=e.currentTarget;
+  if(b.dataset.armed){log=[];store.set('fb.log',log);delete b.dataset.armed;b.textContent='Hapus data statistik';clearTimeout(wipeT);renderStats();return}
+  b.dataset.armed='1';b.textContent='Ketuk sekali lagi untuk menghapus semua data';
+  wipeT=setTimeout(()=>{delete b.dataset.armed;b.textContent='Hapus data statistik'},4000);
+});
+$$('nav.tabs button').forEach(b=>b.addEventListener('click',()=>{
+  $$('nav.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  ['timer','mix','stats'].forEach(t=>$('#tab-'+t).hidden=(t!==b.dataset.tab));
+  window.scrollTo(0,0);
+}));
+
+renderMix();render();renderStats();
+})();
+</script>
+
+</body>
+</html>
